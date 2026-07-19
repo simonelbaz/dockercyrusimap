@@ -9,15 +9,16 @@ RUN apt-get install -y cyrus-imapd \
                        git \
                        build-essential \
                        cyrus-admin \
-                       cyrus-clients \
                        sasl2-bin \
                        curl \
+                       automake \
+                       libtool \
+                       gawk \
+                       liblmdb-dev \
                        libpam-dev
 
 #RUN git clone https://github.com/CyberDem0n/pam-oauth2.git
 #RUN git clone https://github.com/simonelbaz/pam-oauth2.git
-COPY pam-oauth2 pam-oauth2
-RUN cd pam-oauth2 && git submodule init && git submodule update && make && make install
 
 #RUN echo "auth sufficient pam_oauth2.so https://foo.org/oauth2/tokeninfo?access_token= uid grp=tester" > /etc/pam.d/imap
 
@@ -28,10 +29,11 @@ RUN chown -R cyrus:mail /var-imap/
 RUN sed -i '/imklog/s/^/#/' /etc/rsyslog.conf
 RUN ln -sf /proc/1/fd/1 /var/log/syslog
 
+RUN --mount=type=bind,source=./cyrus-sasl,target=/mnt/cyrus-sasl,rw cd /mnt/cyrus-sasl && autoreconf && ./autogen.sh && make && make install
+
 VOLUME /etc/cyrus-conf \
        /etc/pam.d \
-       /var-imap/ \
-       /var/run/saslauthd/
+       /var-imap/
 
 CMD ["supervisord", "-c", "/etc/cyrus-conf/supervisord.conf", "-n"]
 

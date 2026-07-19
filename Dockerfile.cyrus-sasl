@@ -9,10 +9,13 @@ RUN apt-get install -y libcurl4-openssl-dev \
                        gawk \
                        liblmdb-dev \
                        libpam0g-dev \
+                       libpam-dev \
                        curl
 
-RUN --mount=type=bind,target=/mnt/cyrus-sasl,rw cd /mnt/cyrus-sasl && autoreconf && ./autogen.sh && make && make install
+RUN --mount=type=bind,source=./pam-oauth2,target=/mnt/pam-oauth2,rw cd /mnt/pam-oauth2 && git submodule init &&  git submodule update && make && make install
 
-VOLUME /var/run/saslauthd
+RUN --mount=type=bind,source=./cyrus-sasl,target=/mnt/cyrus-sasl,rw cd /mnt/cyrus-sasl && autoreconf && ./autogen.sh && make && make install
 
-CMD ["/usr/local/sbin/saslauthd", "-a", "pam", "-n", "10", "-m", "/var/run/saslauthd", "-l", "-d"]
+VOLUME /etc/pam.d/
+
+CMD ["/usr/local/sbin/saslauthd", "-a", "pam", "-n", "10", "-m", "/socksasl", "-l", "-d"]
